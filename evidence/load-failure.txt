@@ -1,0 +1,7 @@
+Requests: 200
+Error rate: 0.0
+P95: 4 ms
+Traceback (most recent call last):
+  File "/workspace/scratch/03fdc34d9ef0/iris-mlops/performance/check_results.py", line 21, in <module>
+    raise ValueError("Performance validation failed")
+ValueError: Performance validation failed

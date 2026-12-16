@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/scratch/03fdc34d9ef0/iris-mlops/app/train.py", line 55, in <module>
+    train(not args.no_mlflow, args.threshold)
+  File "/workspace/scratch/03fdc34d9ef0/iris-mlops/app/train.py", line 45, in train
+    raise ValueError("Model validation failed")
+ValueError: Model validation failed
+Train: 120 | Validation: 30
+LogisticRegression: accuracy=0.966667, f1_macro=0.966583
+RandomForest: accuracy=0.900000, f1_macro=0.899749
+Best model: LogisticRegression | F1-score: 0.966583

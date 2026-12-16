@@ -1,0 +1,5 @@
+Train: 120 | Validation: 30
+LogisticRegression: accuracy=0.966667, f1_macro=0.966583
+RandomForest: accuracy=0.900000, f1_macro=0.899749
+Best model: LogisticRegression | F1-score: 0.966583
+Artifact: model.joblib

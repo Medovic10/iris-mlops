@@ -1,0 +1,12 @@
+groups:
+  - name: iris
+    rules:
+      - alert: IrisUnavailable
+        expr: up{job="iris-api-azure"} == 0
+        for: 1m
+      - alert: IrisHighLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler="/predict"}[5m]))) > 0.5
+        for: 2m
+      - alert: IrisServerErrors
+        expr: 100 * sum(rate(http_requests_total{handler="/predict",status=~"5.."}[5m])) / sum(rate(http_requests_total{handler="/predict"}[5m])) > 5
+        for: 2m
