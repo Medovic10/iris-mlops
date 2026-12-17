@@ -1,4 +1,4 @@
-﻿name: Iris MLOps CI-CD
+name: Iris MLOps CI-CD
 on:
   push:
     branches: [main]
@@ -16,7 +16,8 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
-      - run: pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
+      - run: |
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
       - run: ruff check .
       - run: black --check .
   tests:
@@ -26,7 +27,8 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
-      - run: pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
+      - run: |
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
       - run: python -m pytest -v --cov=app.main --cov-report=xml --junitxml=pytest-report.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -45,10 +47,21 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: test-reports
-      - uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703
+      - name: Check SonarCloud configuration
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          test -n "$SONAR_TOKEN" && test -n "$SONAR_PROJECT_KEY" && test -n "$SONAR_ORGANIZATION" || { echo 'Configure SonarCloud secret and project variables'; exit 1; }
+      - uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703
+        with:
+          args: >
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
   training:
     needs: sonarqube
     runs-on: ubuntu-latest
@@ -57,7 +70,8 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
-      - run: pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
+      - run: |
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock.txt
       - run: python -m app.train
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -79,7 +93,8 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
-      - run: pip install --only-binary=:all: --require-hashes -r requirements.lock.txt
+      - run: |
+          pip install --only-binary=:all: --require-hashes -r requirements.lock.txt
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: trained-model
@@ -107,13 +122,17 @@ jobs:
             results.jtl
             jmeter-report/
             api.log
-      - run: mkdir release && cp -r app requirements.txt model.joblib release/
+      - run: |
+          mkdir release
+          cp -r app model.joblib release/
+          cp requirements.lock.txt release/requirements.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: application
           path: release/
   deploy:
     needs: performance
+    if: ${{ vars.AZURE_WEBAPP_NAME != '' && vars.AZURE_WEBAPP_URL != '' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
